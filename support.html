@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Support | Halaal Construction Company Limited</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="islamic-marquee">
+    <div class="marquee-track">
+      <span data-cms="marquee">Bismillahir Rahmanir Rahim &mdash; Drawn on Paper, Built in Trust, Finished to Last</span>
+      <span data-cms="marquee">Bismillahir Rahmanir Rahim &mdash; Drawn on Paper, Built in Trust, Finished to Last</span>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="brand-lockup">
+        <svg class="brand-logo-svg shape-hexagon" viewBox="0 0 100 100" role="img" aria-label="Halaal Construction Emblem">
+          <defs>
+            <clipPath id="engClipSupport"><polygon points="50,8 88,30 88,70 50,92 12,70 12,30" /></clipPath>
+            <linearGradient id="hexGradSupport" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f3d75" />
+              <stop offset="55%" stop-color="#15803d" />
+              <stop offset="100%" stop-color="#dc2626" />
+            </linearGradient>
+          </defs>
+          <polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="url(#hexGradSupport)" />
+          <image href="assets/WhatsApp Image 2026-12-24 at 9.40.55 PM (1).jpeg" x="10" y="6" width="80" height="88" preserveAspectRatio="xMidYTop slice" clip-path="url(#engClipSupport)" />
+        </svg>
+        <div class="brand-text">
+          <strong>HALAAL <span>CONSTRUCTION</span> COMPANY LTD</strong>
+          <small>Blueprints &bull; Masonry &bull; Ihsan</small>
+        </div>
+      </a>
+
+      <div class="page-icons">
+        <a href="index.html" class="nav-icon-link">🏠 Home</a>
+        <a href="updates.html" class="nav-icon-link">📢 Updates</a>
+        <a href="about.html" class="nav-icon-link">🏛️ About</a>
+        <a href="support.html" class="nav-icon-link active">💬 Support</a>
+        <a href="settings.html" class="nav-icon-link">⚙️ Settings</a>
+      </div>
+
+      <div class="menu-wrap">
+        <button type="button" class="dots-btn" id="dotsBtn" aria-label="More options">⋮</button>
+        <div class="dots-dropdown" id="dotsDropdown">
+          <a href="updates.html" class="dots-link">📢 Latest Updates</a>
+          <button type="button" class="dots-item" id="openSupportChooser">📞 Contact Support</button>
+          <a href="about.html" class="dots-link">🏛️ About Company</a>
+          <div class="dots-divider"></div>
+          <button type="button" class="dots-item" id="toggleThemeMenuBtn">🌓 Toggle Light / Dark</button>
+          <a href="settings.html" class="dots-link">⚙️ All Settings</a>
+          <a href="admin.html" class="dots-link">🔐 Admin Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="modal-backdrop" id="supportChooserModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Contact Support</h3>
+      <div class="modal-choices">
+        <a href="mailto:halaalconstructions@gmail.com" class="btn btn-blue">✉️ Email (halaalconstructions@gmail.com)</a>
+        <a href="tel:0706662719" class="btn btn-red">📞 Phone (0706662719)</a>
+        <a href="https://wa.me/256706662719" target="_blank" rel="noopener" class="btn btn-green">💬 WhatsApp (0706662719)</a>
+      </div>
+      <button type="button" class="btn btn-outline" style="color:var(--text);border-color:var(--border);" id="closeSupportChooser">Close</button>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="section-header">
+      <h2>Support &amp; Inquiries</h2>
+      <div class="underline"></div>
+      <p>Need a plot feasibility check, a revised floor plan, or a full build quote? Send your sketch or site details anytime.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Direct Channels</h3>
+        <p style="margin-bottom:0.9rem;"><strong>Address:</strong> <span data-cms="address">Kampala Capital City Authority, Kampala, Uganda</span></p>
+        <p style="margin-bottom:0.9rem;"><strong>Phone / WhatsApp:</strong> <a href="tel:0706662719"><span data-cms="phone">0706662719</span></a></p>
+        <p style="margin-bottom:1.4rem;"><strong>Email:</strong> <a href="mailto:halaalconstructions@gmail.com"><span data-cms="email">halaalconstructions@gmail.com</span></a></p>
+        <div style="display:flex;gap:0.7rem;flex-wrap:wrap;">
+          <a href="mailto:halaalconstructions@gmail.com" class="btn btn-blue">✉️ Send Email</a>
+          <a href="https://wa.me/256706662719" target="_blank" rel="noopener" class="btn btn-green">💬 WhatsApp Now</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Submit an Inquiry</h3>
+        <form id="supportForm">
+          <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" required placeholder="Your name" />
+          </div>
+          <div class="form-group">
+            <label for="phone">Phone / WhatsApp</label>
+            <input type="tel" id="phone" required placeholder="0706662719" />
+          </div>
+          <div class="form-group">
+            <label for="service">Service Needed</label>
+            <select id="service">
+              <option value="Modern Construction">Modern Construction</option>
+              <option value="Plans & BOQ Budget">Plans &amp; BOQ Budget</option>
+              <option value="Precision Tile Fixing">Precision Tile Fixing</option>
+              <option value="Pillars & Finishing">Pillars &amp; Finishing</option>
+              <option value="Interior Ceiling Design">Interior Ceiling Design</option>
+              <option value="Plastering & Rendering">Plastering &amp; Rendering</option>
+              <option value="Painting & Renovations">Painting &amp; Renovations</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="channel">Send Via</label>
+            <select id="channel">
+              <option value="whatsapp">WhatsApp (0706662719)</option>
+              <option value="email">Email (halaalconstructions@gmail.com)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="message">Project Details</label>
+            <textarea id="message" rows="4" required placeholder="Site location, measurements, and timeline..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-red" style="width:100%;">Send Inquiry</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong><span data-cms="heroHeadline">Halaal Construction Company Limited</span></strong> &bull; <span data-cms="phone">0706662719</span> &bull; <span data-cms="email">halaalconstructions@gmail.com</span></p>
+  </footer>
+  <a href="https://wa.me/256706662719" target="_blank" rel="noopener" class="whatsapp-float">💬 WhatsApp: 0706662719</a>
+  <script src="app.js"></script>
+</body>
+</html>

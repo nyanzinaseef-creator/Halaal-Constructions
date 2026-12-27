@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Halaal Construction Company Limited</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="brand-lockup">
+        <svg class="brand-logo-svg shape-hexagon" viewBox="0 0 100 100" role="img" aria-label="Halaal Construction Emblem">
+          <defs>
+            <clipPath id="engClipAdmin"><polygon points="50,8 88,30 88,70 50,92 12,70 12,30" /></clipPath>
+            <linearGradient id="hexGradAdmin" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f3d75" />
+              <stop offset="55%" stop-color="#15803d" />
+              <stop offset="100%" stop-color="#dc2626" />
+            </linearGradient>
+          </defs>
+          <polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="url(#hexGradAdmin)" />
+          <image href="assets/WhatsApp Image 2026-12-24 at 9.40.55 PM (1).jpeg" x="10" y="6" width="80" height="88" preserveAspectRatio="xMidYTop slice" clip-path="url(#engClipAdmin)" />
+        </svg>
+        <div class="brand-text">
+          <strong>HALAAL <span>CONSTRUCTION</span> COMPANY LTD</strong>
+          <small>Admin Control Center</small>
+        </div>
+      </a>
+      <div class="page-icons">
+        <a href="index.html" class="nav-icon-link">🏠 Home</a>
+        <a href="updates.html" class="nav-icon-link">📢 Updates</a>
+        <a href="about.html" class="nav-icon-link">🏛️ About</a>
+        <a href="support.html" class="nav-icon-link">💬 Support</a>
+        <a href="settings.html" class="nav-icon-link">⚙️ Settings</a>
+        <a href="admin.html" class="nav-icon-link active">🔐 Admin</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="section">
+    <div id="adminLoginGate" class="panel" style="max-width:440px;margin:2rem auto;">
+      <h2>Admin Login</h2>
+      <p style="color:var(--muted);margin-bottom:1rem;">Enter your admin password to unlock the live dashboard.</p>
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label for="adminPinInput">Admin Password</label>
+          <input type="password" id="adminPinInput" required placeholder="Enter password" />
+        </div>
+        <button type="submit" class="btn btn-blue" style="width:100%;">Unlock Dashboard</button>
+      </form>
+    </div>
+
+    <div id="adminDashboardShell" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.4rem;">
+        <div>
+          <h2 style="font-family:'Fraunces',serif;color:var(--blue);">Admin Dashboard</h2>
+          <p style="color:var(--muted);">Publish updates, manage owners &amp; job sites, and customize appearance safely.</p>
+        </div>
+        <button type="button" class="btn btn-red" id="logoutAdminBtn">Logout / Lock</button>
+      </div>
+
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab active" data-target="tabUpdates">Updates</button>
+        <button type="button" class="admin-tab" data-target="tabAppearance">Appearance &amp; Logo</button>
+        <button type="button" class="admin-tab" data-target="tabOwners">Manage Owners</button>
+        <button type="button" class="admin-tab" data-target="tabJobs">Job Sites &amp; Photos</button>
+        <button type="button" class="admin-tab" data-target="tabContent">Company &amp; About</button>
+        <button type="button" class="admin-tab" data-target="tabSecurity">Password &amp; Backup</button>
+      </div>
+
+      <!-- Updates Tab -->
+      <div id="tabUpdates" class="admin-panel active panel">
+        <h3>Post a New Company Update</h3>
+        <form id="addUpdateForm" style="margin-bottom:1.6rem;">
+          <div class="grid-2">
+            <div class="form-group"><label for="updateTitle">Headline</label><input id="updateTitle" required placeholder="e.g. New Roofing Rates Available" /></div>
+            <div class="form-group">
+              <label for="updateCategory">Category</label>
+              <select id="updateCategory">
+                <option value="Site Notice">Site Notice</option>
+                <option value="Services">Services</option>
+                <option value="Milestone">Milestone</option>
+                <option value="Announcement">Announcement</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="updatePhotoFile">Optional Photo</label><input type="file" id="updatePhotoFile" accept="image/*" /></div>
+            <div class="form-group" style="display:flex;align-items:center;padding-top:1.5rem;">
+              <label><input type="checkbox" id="updatePinned" /> Pin to top of Home &amp; Updates</label>
+            </div>
+          </div>
+          <div class="form-group"><label for="updateSummary">Update Details</label><textarea id="updateSummary" rows="3" required placeholder="Write what clients and visitors should know..."></textarea></div>
+          <button type="submit" class="btn btn-green">Publish Update</button>
+        </form>
+        <h3>Published Updates</h3>
+        <div id="adminUpdatesList"></div>
+      </div>
+
+      <!-- Appearance & Logo -->
+      <div id="tabAppearance" class="admin-panel panel">
+        <h3>Color Presets</h3>
+        <div class="color-swatches">
+          <button type="button" class="swatch-btn" data-preset="halaal">Halaal Classic</button>
+          <button type="button" class="swatch-btn" data-preset="emerald">Emerald &amp; Amber</button>
+          <button type="button" class="swatch-btn" data-preset="royal">Royal Indigo &amp; Rose</button>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label for="appBlue">Primary Color</label><input type="color" id="appBlue" /></div>
+          <div class="form-group"><label for="appGreen">Accent / WhatsApp Color</label><input type="color" id="appGreen" /></div>
+          <div class="form-group"><label for="appRed">CTA Color</label><input type="color" id="appRed" /></div>
+          <div class="form-group"><label for="appGold">Trim Color</label><input type="color" id="appGold" /></div>
+          <div class="form-group"><label for="appBgTint">Tint Color</label><input type="color" id="appBgTint" /></div>
+          <div class="form-group">
+            <label for="appLogoShape">Logo Shape</label>
+            <select id="appLogoShape">
+              <option value="hexagon">Hexagon</option>
+              <option value="circle">Circle</option>
+              <option value="square">Rounded Square</option>
+              <option value="diamond">Diamond</option>
+              <option value="shield">Shield</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="appLogoRadius">Logo Radius (px)</label><input type="number" id="appLogoRadius" min="2" max="26" /></div>
+          <div class="form-group"><label for="appCardRadius">Card Radius (px)</label><input type="number" id="appCardRadius" min="6" max="32" /></div>
+          <div class="form-group">
+            <label for="appHeadingFont">Heading Font</label>
+            <select id="appHeadingFont">
+              <option value="Fraunces">Fraunces (Serif)</option>
+              <option value="Plus Jakarta Sans">Plus Jakarta Sans (Sans)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="appBodyFont">Body Font</label>
+            <select id="appBodyFont">
+              <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+              <option value="Fraunces">Fraunces</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="appTypeScale">Font Scale (0.85 - 1.2)</label><input type="number" step="0.05" id="appTypeScale" min="0.85" max="1.2" /></div>
+          <div class="form-group"><label for="appMarqueeSpeed">Marquee Speed (s)</label><input type="number" id="appMarqueeSpeed" min="10" max="60" /></div>
+          <div class="form-group">
+            <label for="appCardEffect">Card Effect</label>
+            <select id="appCardEffect">
+              <option value="elevated">Elevated Shadow</option>
+              <option value="glow">Soft Brand Glow</option>
+              <option value="flat">Clean Flat</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="appLogoFile">Custom Logo Upload</label><input type="file" id="appLogoFile" accept="image/*" /></div>
+        </div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;margin:0.8rem 0;">
+          <label><input type="checkbox" id="appEngineerInLogo" /> Engineer inside emblem</label>
+          <label><input type="checkbox" id="appGlassNav" /> Frosted glass navbar</label>
+          <label><input type="checkbox" id="appShowWa" /> Floating WhatsApp button</label>
+        </div>
+        <div style="display:flex;gap:0.7rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-green" id="saveAppearanceBtn">Apply Appearance</button>
+          <button type="button" class="btn btn-outline" style="color:var(--text);border-color:var(--border);" id="clearCustomLogoBtn">Use Engineer Emblem</button>
+          <button type="button" class="btn btn-red" id="resetAppearanceBtn">Reset Defaults</button>
+        </div>
+      </div>
+
+      <!-- Owners -->
+      <div id="tabOwners" class="admin-panel panel">
+        <h3>Add Owner / Engineer</h3>
+        <form id="addOwnerForm" style="margin-bottom:1.4rem;">
+          <div class="grid-2">
+            <div class="form-group"><label for="ownerName">Full Name</label><input id="ownerName" required /></div>
+            <div class="form-group"><label for="ownerRole">Role</label><input id="ownerRole" required /></div>
+            <div class="form-group"><label for="ownerPhotoFile">Photo</label><input type="file" id="ownerPhotoFile" accept="image/*" /></div>
+            <div class="form-group"><label for="ownerBio">Bio</label><input id="ownerBio" /></div>
+          </div>
+          <button type="submit" class="btn btn-blue">Add Owner</button>
+        </form>
+        <div id="adminOwnersList"></div>
+      </div>
+
+      <!-- Jobs -->
+      <div id="tabJobs" class="admin-panel panel">
+        <h3>Publish Job Site</h3>
+        <form id="addJobForm" style="margin-bottom:1.4rem;">
+          <div class="grid-2">
+            <div class="form-group"><label for="jobTitle">Title</label><input id="jobTitle" required /></div>
+            <div class="form-group"><label for="jobSite">Location</label><input id="jobSite" required /></div>
+            <div class="form-group">
+              <label for="jobCategory">Category</label>
+              <select id="jobCategory">
+                <option value="Plans & Masonry">Plans &amp; Masonry</option>
+                <option value="Tiling & Floors">Tiling &amp; Floors</option>
+                <option value="Ceilings & Pillars">Ceilings &amp; Pillars</option>
+                <option value="Renovation">Renovation</option>
+                <option value="Painting">Painting</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="jobPhotoFile">Photo</label><input type="file" id="jobPhotoFile" accept="image/*" /></div>
+          </div>
+          <div class="form-group"><label for="jobPhotoPath">Fallback Asset Path</label><input id="jobPhotoPath" /></div>
+          <div class="form-group"><label for="jobDesc">Description</label><textarea id="jobDesc" rows="3" required></textarea></div>
+          <button type="submit" class="btn btn-green">Publish Job Site</button>
+        </form>
+        <div id="adminJobsList"></div>
+      </div>
+
+      <!-- Company & About -->
+      <div id="tabContent" class="admin-panel panel">
+        <div class="grid-2">
+          <div class="form-group"><label for="cmsMarquee">Marquee</label><input id="cmsMarquee" /></div>
+          <div class="form-group"><label for="cmsHeroBadge">Hero Badge</label><input id="cmsHeroBadge" /></div>
+          <div class="form-group"><label for="cmsHeroHeadline">Hero Headline</label><input id="cmsHeroHeadline" /></div>
+          <div class="form-group"><label for="cmsFounderName">Lead Engineer</label><input id="cmsFounderName" /></div>
+          <div class="form-group"><label for="cmsFounderRole">Role</label><input id="cmsFounderRole" /></div>
+          <div class="form-group"><label for="cmsPhone">Phone</label><input id="cmsPhone" /></div>
+          <div class="form-group"><label for="cmsEmail">Email</label><input id="cmsEmail" /></div>
+          <div class="form-group"><label for="cmsAddress">Address</label><input id="cmsAddress" /></div>
+        </div>
+        <div class="form-group"><label for="cmsHeroSubtitle">Hero Subtitle</label><textarea id="cmsHeroSubtitle" rows="2"></textarea></div>
+        <div class="form-group"><label for="cmsAboutStory">About Story</label><textarea id="cmsAboutStory" rows="4"></textarea></div>
+        <div class="grid-2">
+          <div class="form-group"><label for="cmsWiseQuote">Wise Quote</label><input id="cmsWiseQuote" /></div>
+          <div class="form-group"><label for="cmsWiseCite">Attribution</label><input id="cmsWiseCite" /></div>
+        </div>
+        <button type="button" class="btn btn-green" id="saveContentBtn">Save Company Content</button>
+      </div>
+
+      <!-- Password & Backup -->
+      <div id="tabSecurity" class="admin-panel panel">
+        <h3>Change Admin Password</h3>
+        <form id="changePasswordForm" style="max-width:420px;margin-bottom:1.4rem;">
+          <div class="form-group"><label for="currentAdminPin">Current Password</label><input type="password" id="currentAdminPin" required /></div>
+          <div class="form-group"><label for="newAdminPin">New Password</label><input type="password" id="newAdminPin" required /></div>
+          <div class="form-group"><label for="confirmAdminPin">Confirm New Password</label><input type="password" id="confirmAdminPin" required /></div>
+          <button type="submit" class="btn btn-blue">Update Password</button>
+        </form>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-green" id="exportAllBtn">Export JSON Backup</button>
+          <label class="btn btn-blue" style="cursor:pointer;">
+            Import JSON Backup
+            <input type="file" id="importAllFile" accept="application/json" hidden />
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>Halaal Construction Company Limited</strong> &bull; 0706662719 &bull; halaalconstructions@gmail.com</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
