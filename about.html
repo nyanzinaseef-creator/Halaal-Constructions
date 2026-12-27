@@ -123,5 +123,24 @@
   </footer>
   <a href="https://wa.me/256706662719" target="_blank" rel="noopener" class="whatsapp-float">💬 WhatsApp: 0706662719</a>
   <script src="app.js"></script>
+  <script type="module">
+  import { fetchSiteConfigOnce, watchSiteConfig } from "./firebase-sync.js";
+
+  function refreshViewerUI() {
+    if (typeof window.hydrateCMS === "function") window.hydrateCMS();
+    if (typeof window.applyAppearance === "function") window.applyAppearance();
+    if (typeof window.renderPage === "function") window.renderPage();
+  }
+
+  fetchSiteConfigOnce()
+    .then((data) => {
+      if (data) refreshViewerUI();
+    })
+    .catch((err) => console.warn("Initial Firestore fetch skipped:", err));
+
+  watchSiteConfig(() => {
+    refreshViewerUI();
+  });
+</script>
 </body>
 </html>
