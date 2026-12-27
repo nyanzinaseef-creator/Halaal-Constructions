@@ -249,5 +249,103 @@
     <p><strong>Halaal Construction Company Limited</strong> &bull; 0706662719 &bull; halaalconstructions@gmail.com</p>
   </footer>
   <script src="app.js"></script>
+  <script type="module">
+  import {
+    fetchSiteConfigOnce,
+    watchSiteConfig,
+    publishSiteConfig,
+    signInAdmin,
+    signOutAdmin,
+    observeAdminAuth,
+    CMS_STORAGE_KEY,
+    APPEARANCE_STORAGE_KEY
+  } from "./firebase-sync.js";
+
+  const loginForm = document.getElementById("firebase-login-form");
+  const emailInput = document.getElementById("firebase-email");
+  const passwordInput = document.getElementById("firebase-password");
+  const logoutBtn = document.getElementById("firebase-logout-btn");
+  const publishBtn = document.getElementById("firebase-publish-btn");
+  const statusEl = document.getElementById("firebase-status");
+
+  function setStatus(msg, isError = false) {
+    if (!statusEl) return;
+    statusEl.textContent = msg;
+    statusEl.style.color = isError ? "#b91c1c" : "#065f46";
+  }
+
+  function readLocalPayload() {
+    const parseSafe = (key) => {
+      try {
+        return JSON.parse(localStorage.getItem(key) || "null");
+      } catch {
+        return null;
+      }
+    };
+    return {
+      cms: typeof window.getCMS === "function" ? window.getCMS() : parseSafe(CMS_STORAGE_KEY),
+      appearance:
+        typeof window.getAppearance === "function"
+          ? window.getAppearance()
+          : parseSafe(APPEARANCE_STORAGE_KEY)
+    };
+  }
+
+  observeAdminAuth((user) => {
+    if (user) {
+      setStatus(`Signed in as ${user.email}`);
+      if (logoutBtn) logoutBtn.hidden = false;
+      if (publishBtn) publishBtn.disabled = false;
+    } else {
+      setStatus("Not signed in to Firebase Auth.");
+      if (logoutBtn) logoutBtn.hidden = true;
+      if (publishBtn) publishBtn.disabled = true;
+    }
+  });
+
+  if (loginForm) {
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        setStatus("Signing in...");
+        await signInAdmin(emailInput.value, passwordInput.value);
+      } catch (err) {
+        setStatus(err.message || "Sign-in failed.", true);
+      }
+    });
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async () => {
+      await signOutAdmin();
+    });
+  }
+
+  if (publishBtn) {
+    publishBtn.addEventListener("click", async () => {
+      try {
+        publishBtn.disabled = true;
+        setStatus("Publishing to Firestore...");
+        const { cms, appearance } = readLocalPayload();
+        await publishSiteConfig(cms, appearance);
+        setStatus("Published live across all devices.");
+      } catch (err) {
+        setStatus(err.message || "Publish failed.", true);
+      } finally {
+        publishBtn.disabled = false;
+      }
+    });
+  }
+
+  fetchSiteConfigOnce().then(() => {
+    if (typeof window.hydrateCMS === "function") window.hydrateCMS();
+    if (typeof window.applyAppearance === "function") window.applyAppearance();
+  });
+
+  watchSiteConfig(() => {
+    if (typeof window.hydrateCMS === "function") window.hydrateCMS();
+    if (typeof window.applyAppearance === "function") window.applyAppearance();
+  });
+</script>
 </body>
 </html>
