@@ -309,15 +309,82 @@
     }
   });
 
+  function compressImageToDataUrl(file, maxDim = 720, quality = 0.7) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read image file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image format.'));
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function uploadToUploadsFolder(file) {
-    if (!window.__halaalCloud?.uploadImageToFirebaseStorage) {
-      throw new Error('Firebase Storage is not ready yet. Refresh and try again.');
+    const safeName = (file.name || 'image.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const filename = `${Date.now()}-${safeName}`;
+
+    if (window.__halaalCloud?.uploadImageToFirebaseStorage) {
+      try {
+        const uploaded = await window.__halaalCloud.uploadImageToFirebaseStorage(file);
+        await window.__halaalCloud.recordUploadedMedia(uploaded);
+        liveState.mediaHistory = [uploaded, ...(liveState.mediaHistory || [])];
+        renderMediaTable();
+        return uploaded;
+      } catch (err) {
+        console.warn('Firebase Storage upload failed, using compressed fallback:', err);
+      }
     }
-    const uploaded = await window.__halaalCloud.uploadImageToFirebaseStorage(file);
-    await window.__halaalCloud.recordUploadedMedia(uploaded);
-    liveState.mediaHistory = [uploaded, ...(liveState.mediaHistory || [])];
+
+    const dataUrl = await compressImageToDataUrl(file);
+    const fallbackEntry = {
+      id: `img-${Date.now()}`,
+      name: filename,
+      path: `uploads/${filename}`,
+      url: dataUrl,
+      folder: 'uploads',
+      sizeKB: Math.round((dataUrl.length * 0.75) / 1024),
+      uploadedAt: new Date().toISOString()
+    };
+
+    if (window.__halaalCloud?.recordUploadedMedia) {
+      try {
+        await window.__halaalCloud.recordUploadedMedia(fallbackEntry);
+      } catch (err) {
+        console.warn('RTDB media record failed:', err);
+      }
+    }
+
+    liveState.mediaHistory = [fallbackEntry, ...(liveState.mediaHistory || [])];
     renderMediaTable();
-    return uploaded;
+    return fallbackEntry;
+  }
+
+  async function withButtonBusy(button, busyText, fn) {
+    const prevText = button?.textContent;
+    if (button) {
+      button.disabled = true;
+      button.textContent = busyText;
+    }
+    try {
+      return await fn();
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = prevText;
+      }
+    }
   }
 
   const dotsBtn = document.getElementById('dotsBtn');
@@ -446,10 +513,11 @@
       e.preventDefault();
       const f = document.getElementById('mediaFileInput')?.files?.[0];
       if (!f) return;
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
       try {
-        const up = await uploadToUploadsFolder(f);
+        const up = await withButtonBusy(btn, 'Uploading...', () => uploadToUploadsFolder(f));
         e.target.reset();
-        alert(`Uploaded to Firebase Storage (${up.path}).`);
+        alert(`Saved ${up.name} to history.`);
       } catch (err) {
         alert(`Upload failed: ${err.message}`);
       }
@@ -457,13 +525,14 @@
 
     document.getElementById('addUpdateForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
       const title = document.getElementById('updateTitle').value.trim();
       const category = document.getElementById('updateCategory').value;
       const summary = document.getElementById('updateSummary').value.trim();
       const pinned = document.getElementById('updatePinned').checked;
       const file = document.getElementById('updatePhotoFile')?.files?.[0];
       try {
-        const photo = file ? (await uploadToUploadsFolder(file)).url : SITE_PHOTO_1;
+        const photo = await withButtonBusy(btn, 'Processing...', async () => (file ? (await uploadToUploadsFolder(file)).url : SITE_PHOTO_1));
         liveState.cms.updates.unshift({ id: 'upd-' + Date.now(), title, category, summary, pinned, photo, date: new Date().toLocaleDateString('en-UG', { month: 'short', day: 'numeric', year: 'numeric' }) });
         hydrateSite(); renderAdminLists(); e.target.reset();
       } catch (err) {
@@ -473,12 +542,13 @@
 
     document.getElementById('addOwnerForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
       const name = document.getElementById('ownerName').value.trim();
       const role = document.getElementById('ownerRole').value.trim();
       const bio = document.getElementById('ownerBio').value.trim();
       const file = document.getElementById('ownerPhotoFile')?.files?.[0];
       try {
-        const photo = file ? (await uploadToUploadsFolder(file)).url : FOUNDER_PHOTO;
+        const photo = await withButtonBusy(btn, 'Processing...', async () => (file ? (await uploadToUploadsFolder(file)).url : FOUNDER_PHOTO));
         liveState.cms.owners.push({ id: 'owner-' + Date.now(), name, role, bio, photo });
         hydrateSite(); renderAdminLists(); e.target.reset();
       } catch (err) {
@@ -488,13 +558,14 @@
 
     document.getElementById('addJobForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
       const title = document.getElementById('jobTitle').value.trim();
       const site = document.getElementById('jobSite').value.trim();
       const category = document.getElementById('jobCategory').value;
       const description = document.getElementById('jobDesc').value.trim();
       const file = document.getElementById('jobPhotoFile')?.files?.[0];
       try {
-        const photo = file ? (await uploadToUploadsFolder(file)).url : (document.getElementById('jobPhotoPath').value.trim() || SITE_PHOTO_2);
+        const photo = await withButtonBusy(btn, 'Processing...', async () => (file ? (await uploadToUploadsFolder(file)).url : (document.getElementById('jobPhotoPath').value.trim() || SITE_PHOTO_2)));
         liveState.cms.jobs.unshift({ id: 'job-' + Date.now(), title, site, category, description, photo });
         hydrateSite(); renderAdminLists(); e.target.reset();
       } catch (err) {
@@ -502,28 +573,31 @@
       }
     });
 
-    document.getElementById('saveAllOnlineBtn')?.addEventListener('click', async () => {
+    document.getElementById('saveAllOnlineBtn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
       if (!window.__halaalCloud) return alert('Firebase not connected.');
       try {
-        const val = (id, fb) => document.getElementById(id)?.value ?? fb;
-        liveState.cms.marqueeText = val('cmsMarquee', liveState.cms.marqueeText).trim();
-        liveState.cms.heroBadge = val('cmsHeroBadge', liveState.cms.heroBadge).trim();
-        liveState.cms.heroHeadline = val('cmsHeroHeadline', liveState.cms.heroHeadline).trim();
-        liveState.cms.heroSubtitle = val('cmsHeroSubtitle', liveState.cms.heroSubtitle).trim();
-        liveState.cms.founderName = val('cmsFounderName', liveState.cms.founderName).trim();
-        liveState.cms.founderRole = val('cmsFounderRole', liveState.cms.founderRole).trim();
-        liveState.cms.aboutStory = val('cmsAboutStory', liveState.cms.aboutStory).trim();
-        liveState.cms.wiseQuote = val('cmsWiseQuote', liveState.cms.wiseQuote).trim();
-        liveState.cms.wiseCite = val('cmsWiseCite', liveState.cms.wiseCite).trim();
-        liveState.cms.phone = val('cmsPhone', liveState.cms.phone).trim();
-        liveState.cms.email = val('cmsEmail', liveState.cms.email).trim();
-        liveState.cms.address = val('cmsAddress', liveState.cms.address).trim();
-        if (!liveState.adminHash) liveState.adminHash = await sha256(DEFAULT_PIN);
-        await window.__halaalCloud.saveOnlineConfig(liveState);
-        tabChannel?.postMessage(liveState);
-        if (previewFrame) previewFrame.src = `index.html?preview=${Date.now()}`;
-        document.getElementById('cloudSyncStatus').textContent = 'Saved & synced to Firebase Realtime Database.';
-        alert('Saved & synced online.');
+        await withButtonBusy(btn, 'Saving...', async () => {
+          const val = (id, fb) => document.getElementById(id)?.value ?? fb;
+          liveState.cms.marqueeText = val('cmsMarquee', liveState.cms.marqueeText).trim();
+          liveState.cms.heroBadge = val('cmsHeroBadge', liveState.cms.heroBadge).trim();
+          liveState.cms.heroHeadline = val('cmsHeroHeadline', liveState.cms.heroHeadline).trim();
+          liveState.cms.heroSubtitle = val('cmsHeroSubtitle', liveState.cms.heroSubtitle).trim();
+          liveState.cms.founderName = val('cmsFounderName', liveState.cms.founderName).trim();
+          liveState.cms.founderRole = val('cmsFounderRole', liveState.cms.founderRole).trim();
+          liveState.cms.aboutStory = val('cmsAboutStory', liveState.cms.aboutStory).trim();
+          liveState.cms.wiseQuote = val('cmsWiseQuote', liveState.cms.wiseQuote).trim();
+          liveState.cms.wiseCite = val('cmsWiseCite', liveState.cms.wiseCite).trim();
+          liveState.cms.phone = val('cmsPhone', liveState.cms.phone).trim();
+          liveState.cms.email = val('cmsEmail', liveState.cms.email).trim();
+          liveState.cms.address = val('cmsAddress', liveState.cms.address).trim();
+          if (!liveState.adminHash) liveState.adminHash = await sha256(DEFAULT_PIN);
+          await window.__halaalCloud.saveOnlineConfig(liveState);
+          tabChannel?.postMessage(liveState);
+          if (previewFrame) previewFrame.src = `index.html?preview=${Date.now()}`;
+          document.getElementById('cloudSyncStatus').textContent = 'Saved & synced to Firebase Realtime Database.';
+          alert('Saved & synced online.');
+        });
       } catch (err) {
         alert(`Save failed: ${err.message}`);
       }
@@ -531,16 +605,23 @@
 
     document.getElementById('changePasswordForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
       const cur = await sha256(document.getElementById('currentAdminPin').value.trim());
       const expected = liveState.adminHash || (await sha256(DEFAULT_PIN));
       const next = document.getElementById('newAdminPin').value.trim();
       const conf = document.getElementById('confirmAdminPin').value.trim();
       if (cur !== expected) return alert('Current password is wrong.');
       if (next.length < 4 || next !== conf) return alert('New password must match (4+ chars).');
-      liveState.adminHash = await sha256(next);
-      await window.__halaalCloud.saveOnlineConfig(liveState);
-      e.target.reset();
-      alert('Password updated and synced.');
+      try {
+        await withButtonBusy(btn, 'Updating...', async () => {
+          liveState.adminHash = await sha256(next);
+          await window.__halaalCloud.saveOnlineConfig(liveState);
+          e.target.reset();
+          alert('Password updated and synced.');
+        });
+      } catch (err) {
+        alert(`Password update failed: ${err.message}`);
+      }
     });
   }
 
