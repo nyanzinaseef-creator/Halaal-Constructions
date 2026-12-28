@@ -304,4 +304,381 @@
       const initial = await mod.fetchOnlineConfigOnce();
       if (initial) applyLivePayload(initial, false);
       mod.subscribeOnlineConfig((remote) => applyLivePayload(remote, true));
-      mod.subscribeMediaLibrary((list
+      mod.subscribeMediaLibrary((list) => { liveState.mediaHistory = list; renderMediaTable(); });
+    } catch (err) {
+      console.error('Firebase connection failed:', err);
+    }
+  });
+
+  function compressImageToDataUrl(file, maxDim = 640, quality = 0.65) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read image file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image format.'));
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadToUploadsFolder(file) {
+    const safeName = (file.name || 'image.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const filename = `${Date.now()}-${safeName}`;
+    const dataUrl = await compressImageToDataUrl(file, 640, 0.65);
+
+    const entry = {
+      id: `img-${Date.now()}`,
+      name: filename,
+      path: `uploads/${filename}`,
+      url: dataUrl,
+      folder: 'uploads',
+      sizeKB: Math.round((dataUrl.length * 0.75) / 1024),
+      uploadedAt: new Date().toISOString()
+    };
+
+    if (window.__halaalCloud?.recordUploadedMedia) {
+      try {
+        await window.__halaalCloud.recordUploadedMedia(entry);
+      } catch (dbErr) {
+        console.warn('RTDB media record skipped:', dbErr);
+      }
+    }
+
+    liveState.mediaHistory = [entry, ...(liveState.mediaHistory || [])];
+    renderMediaTable();
+    return entry;
+  }
+
+  async function withButtonBusy(button, busyText, fn) {
+    const prevText = button?.textContent;
+    if (button) {
+      button.disabled = true;
+      button.textContent = busyText;
+    }
+    try {
+      return await fn();
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = prevText;
+      }
+    }
+  }
+
+  const dotsBtn = document.getElementById('dotsBtn');
+  const dotsDropdown = document.getElementById('dotsDropdown');
+  const modal = document.getElementById('supportChooserModal');
+  dotsBtn?.addEventListener('click', (e) => { e.stopPropagation(); dotsDropdown?.classList.toggle('open'); });
+  document.addEventListener('click', () => dotsDropdown?.classList.remove('open'));
+  document.getElementById('openSupportChooser')?.addEventListener('click', () => { dotsDropdown?.classList.remove('open'); modal?.classList.add('open'); });
+  document.getElementById('closeSupportChooser')?.addEventListener('click', () => modal?.classList.remove('open'));
+  document.getElementById('toggleThemeMenuBtn')?.addEventListener('click', () => applyTheme(document.body.classList.contains('dark-theme') ? 'light' : 'dark'));
+  document.getElementById('setLightTheme')?.addEventListener('click', () => applyTheme('light'));
+  document.getElementById('setDarkTheme')?.addEventListener('click', () => applyTheme('dark'));
+
+  const gate = document.getElementById('adminLoginGate');
+  const shell = document.getElementById('adminDashboardShell');
+  if (gate && shell) {
+    const authed = sessionStorage.getItem(SESSION_KEY) === '1';
+    gate.style.display = authed ? 'none' : 'block';
+    shell.style.display = authed ? 'block' : 'none';
+
+    const previewFrame = document.getElementById('sitePreviewFrame');
+    const previewFrameWrap = document.getElementById('sitePreviewFrameWrap');
+    const previewPcBtn = document.getElementById('previewPcBtn');
+    const previewPhoneBtn = document.getElementById('previewPhoneBtn');
+    const refreshSitePreviewBtn = document.getElementById('refreshSitePreviewBtn');
+
+    previewPcBtn?.addEventListener('click', () => {
+      previewFrameWrap?.classList.remove('is-phone');
+      previewPcBtn.classList.add('active');
+      previewPhoneBtn?.classList.remove('active');
+    });
+    previewPhoneBtn?.addEventListener('click', () => {
+      previewFrameWrap?.classList.add('is-phone');
+      previewPhoneBtn.classList.add('active');
+      previewPcBtn?.classList.remove('active');
+    });
+    refreshSitePreviewBtn?.addEventListener('click', () => {
+      if (previewFrame) previewFrame.src = `index.html?preview=${Date.now()}`;
+    });
+    previewFrame?.addEventListener('load', syncPreviewFrameAppearance);
+
+    function buildCatalog(id, items, key, isColor) {
+      const box = document.getElementById(id);
+      if (!box) return;
+      box.innerHTML = '';
+      const cur = liveState.appearance[key];
+      items.forEach(([value, label, hex]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'catalog-chip' + (cur === value ? ' active' : '');
+        b.innerHTML = isColor ? `<span class="palette-dot" style="background:${hex};"></span>${label}` : label;
+        b.addEventListener('click', () => { liveState.appearance[key] = value; applyAppearance(liveState.appearance); buildCatalog(id, items, key, isColor); });
+        box.appendChild(b);
+      });
+    }
+
+    function escapeAttr(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderAdminLists() {
+      const uBox = document.getElementById('adminUpdatesList');
+      if (uBox) {
+        uBox.innerHTML = '';
+        (liveState.cms.updates || []).forEach((u, i) => {
+          const row = document.createElement('div');
+          row.className = 'job-list-item';
+          row.innerHTML = `<div><strong>${u.pinned ? '📌 ' : ''}${u.title}</strong><div style="color:var(--muted);">${u.category} • ${u.date}</div></div><div style="display:flex;gap:0.5rem;"><button type="button" class="btn btn-blue" data-pin="${i}">${u.pinned ? 'Unpin' : 'Pin'}</button><button type="button" class="btn btn-red" data-del-upd="${i}">Remove</button></div>`;
+          row.querySelector('[data-pin]')?.addEventListener('click', () => { liveState.cms.updates[i].pinned = !liveState.cms.updates[i].pinned; hydrateSite(); renderAdminLists(); });
+          row.querySelector('[data-del-upd]')?.addEventListener('click', () => { liveState.cms.updates.splice(i, 1); hydrateSite(); renderAdminLists(); });
+          uBox.appendChild(row);
+        });
+      }
+      const oBox = document.getElementById('adminOwnersList');
+      if (oBox) {
+        oBox.innerHTML = '';
+        (liveState.cms.owners || []).forEach((o, i) => {
+          const row = document.createElement('div');
+          row.className = 'job-list-item';
+          const isEditing = editingOwnerIndex === i;
+          row.innerHTML = `
+            <div style="flex:1;">
+              <strong>${o.name}</strong>
+              <div style="color:var(--muted);">${o.role}</div>
+              ${isEditing ? `
+                <div class="owner-edit-box" style="margin-top:0.75rem;display:grid;gap:0.5rem;padding:0.75rem;border:1px solid var(--border,#334155);border-radius:12px;">
+                  <input type="text" class="form-control" data-edit-owner-name value="${escapeAttr(o.name)}" placeholder="Owner name" required />
+                  <input type="text" class="form-control" data-edit-owner-role value="${escapeAttr(o.role)}" placeholder="Role / title" required />
+                  <textarea class="form-control" rows="2" data-edit-owner-bio placeholder="Short bio">${escapeAttr(o.bio || '')}</textarea>
+                  <input type="file" class="form-control" accept="image/*" data-edit-owner-photo />
+                  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-blue" data-save-owner="${i}">Save Profile</button>
+                    <button type="button" class="btn" data-cancel-owner="${i}">Cancel</button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:flex-start;">
+              <button type="button" class="btn btn-blue" data-edit-owner="${i}">${isEditing ? 'Editing' : 'Edit Profile'}</button>
+              <button type="button" class="btn btn-red" data-del-owner="${i}">Remove</button>
+            </div>
+          `;
+          row.querySelector('[data-edit-owner]')?.addEventListener('click', () => {
+            editingOwnerIndex = editingOwnerIndex === i ? null : i;
+            renderAdminLists();
+          });
+          row.querySelector('[data-cancel-owner]')?.addEventListener('click', () => {
+            editingOwnerIndex = null;
+            renderAdminLists();
+          });
+          row.querySelector('[data-save-owner]')?.addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const name = row.querySelector('[data-edit-owner-name]')?.value.trim() || o.name;
+            const role = row.querySelector('[data-edit-owner-role]')?.value.trim() || o.role;
+            const bio = row.querySelector('[data-edit-owner-bio]')?.value.trim() || '';
+            const file = row.querySelector('[data-edit-owner-photo]')?.files?.[0];
+            try {
+              const photo = await withButtonBusy(btn, 'Saving...', async () => (file ? (await uploadToUploadsFolder(file)).url : (o.photo || FOUNDER_PHOTO)));
+              liveState.cms.owners[i] = { ...o, name, role, bio, photo };
+              editingOwnerIndex = null;
+              hydrateSite();
+              renderAdminLists();
+            } catch (err) {
+              alert(`Could not update owner profile: ${err.message}`);
+            }
+          });
+          row.querySelector('[data-del-owner]')?.addEventListener('click', () => {
+            if (liveState.cms.owners.length <= 1) return alert('Keep at least one owner.');
+            if (editingOwnerIndex === i) editingOwnerIndex = null;
+            else if (editingOwnerIndex !== null && editingOwnerIndex > i) editingOwnerIndex -= 1;
+            liveState.cms.owners.splice(i, 1);
+            hydrateSite();
+            renderAdminLists();
+          });
+          oBox.appendChild(row);
+        });
+      }
+      const jBox = document.getElementById('adminJobsList');
+      if (jBox) {
+        jBox.innerHTML = '';
+        (liveState.cms.jobs || []).forEach((j, i) => {
+          const row = document.createElement('div');
+          row.className = 'job-list-item';
+          row.innerHTML = `<div><strong>${j.title}</strong><div style="color:var(--muted);">${j.site} • ${j.category}</div></div><button type="button" class="btn btn-red" data-del-job="${i}">Remove</button>`;
+          row.querySelector('[data-del-job]')?.addEventListener('click', () => { liveState.cms.jobs.splice(i, 1); hydrateSite(); renderAdminLists(); });
+          jBox.appendChild(row);
+        });
+      }
+    }
+
+    window.__syncAdminForms = () => {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+      const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+      const c = liveState.cms, a = liveState.appearance;
+      ['Marquee','HeroBadge','HeroHeadline','HeroSubtitle','FounderName','FounderRole','AboutStory','WiseQuote','WiseCite','Phone','Email','Address'].forEach((k) => set('cms' + k, c[k[0].toLowerCase() + k.slice(1)]));
+      set('appLogoShape', a.logoShape); set('appLogoRadius', a.logoRadius); set('appCardRadius', a.cardRadius);
+      set('appTypeScale', a.typeScale); set('appMarqueeSpeed', a.marqueeSpeed); set('appCardEffect', a.cardEffect);
+      chk('appGlassNav', a.glassNav); chk('appShowWa', a.showWhatsAppFloat);
+      buildCatalog('adminColorCatalog', COLOR_CATALOG, 'colorPalette', true);
+      buildCatalog('adminDesignCatalog', DESIGN_CATALOG, 'layoutDesign', false);
+      buildCatalog('adminTransitionCatalog', TRANSITION_CATALOG, 'transitionStyle', false);
+      buildCatalog('adminAnimationCatalog', ANIMATION_CATALOG, 'animationStyle', false);
+      renderAdminLists(); renderMediaTable(); syncPreviewFrameAppearance();
+    };
+    if (authed) window.__syncAdminForms();
+
+    document.getElementById('adminLoginForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const entered = await sha256(document.getElementById('adminPinInput').value.trim());
+      const expected = liveState.adminHash || (await sha256(DEFAULT_PIN));
+      if (entered === expected) { sessionStorage.setItem(SESSION_KEY, '1'); gate.style.display = 'none'; shell.style.display = 'block'; window.__syncAdminForms(); }
+      else alert('Incorrect password. Default is 240600.');
+    });
+    document.getElementById('logoutAdminBtn')?.addEventListener('click', () => { sessionStorage.removeItem(SESSION_KEY); location.reload(); });
+
+    document.querySelectorAll('.admin-tab').forEach((btn) => btn.addEventListener('click', () => {
+      document.querySelectorAll('.admin-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.admin-panel').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active'); document.getElementById(btn.dataset.target)?.classList.add('active');
+    }));
+
+    document.getElementById('mediaUploadForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = document.getElementById('mediaFileInput')?.files?.[0];
+      if (!f) return;
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
+      try {
+        const up = await withButtonBusy(btn, 'Compressing...', () => uploadToUploadsFolder(f));
+        e.target.reset();
+        alert(`Saved ${up.name} to history.`);
+      } catch (err) {
+        alert(`Upload failed: ${err.message}`);
+      }
+    });
+
+    document.getElementById('addUpdateForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
+      const title = document.getElementById('updateTitle').value.trim();
+      const category = document.getElementById('updateCategory').value;
+      const summary = document.getElementById('updateSummary').value.trim();
+      const pinned = document.getElementById('updatePinned').checked;
+      const file = document.getElementById('updatePhotoFile')?.files?.[0];
+      try {
+        const photo = await withButtonBusy(btn, 'Processing...', async () => (file ? (await uploadToUploadsFolder(file)).url : SITE_PHOTO_1));
+        liveState.cms.updates.unshift({ id: 'upd-' + Date.now(), title, category, summary, pinned, photo, date: new Date().toLocaleDateString('en-UG', { month: 'short', day: 'numeric', year: 'numeric' }) });
+        hydrateSite(); renderAdminLists(); e.target.reset();
+      } catch (err) {
+        alert(`Could not add update with image: ${err.message}`);
+      }
+    });
+
+    document.getElementById('addOwnerForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
+      const name = document.getElementById('ownerName').value.trim();
+      const role = document.getElementById('ownerRole').value.trim();
+      const bio = document.getElementById('ownerBio').value.trim();
+      const file = document.getElementById('ownerPhotoFile')?.files?.[0];
+      try {
+        const photo = await withButtonBusy(btn, 'Processing...', async () => (file ? (await uploadToUploadsFolder(file)).url : FOUNDER_PHOTO));
+        liveState.cms.owners.push({ id: 'owner-' + Date.now(), name, role, bio, photo });
+        hydrateSite(); renderAdminLists(); e.target.reset();
+      } catch (err) {
+        alert(`Could not add owner with image: ${err.message}`);
+      }
+    });
+
+    document.getElementById('addJobForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
+      const title = document.getElementById('jobTitle').value.trim();
+      const site = document.getElementById('jobSite').value.trim();
+      const category = document.getElementById('jobCategory').value;
+      const description = document.getElementById('jobDesc').value.trim();
+      const file = document.getElementById('jobPhotoFile')?.files?.[0];
+      try {
+        const photo = await withButtonBusy(btn, 'Processing...', async () => (file ? (await uploadToUploadsFolder(file)).url : (document.getElementById('jobPhotoPath').value.trim() || SITE_PHOTO_2)));
+        liveState.cms.jobs.unshift({ id: 'job-' + Date.now(), title, site, category, description, photo });
+        hydrateSite(); renderAdminLists(); e.target.reset();
+      } catch (err) {
+        alert(`Could not add job site with image: ${err.message}`);
+      }
+    });
+
+    document.getElementById('saveAllOnlineBtn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      if (!window.__halaalCloud) return alert('Firebase not connected.');
+      try {
+        await withButtonBusy(btn, 'Saving...', async () => {
+          const val = (id, fb) => document.getElementById(id)?.value ?? fb;
+          liveState.cms.marqueeText = val('cmsMarquee', liveState.cms.marqueeText).trim();
+          liveState.cms.heroBadge = val('cmsHeroBadge', liveState.cms.heroBadge).trim();
+          liveState.cms.heroHeadline = val('cmsHeroHeadline', liveState.cms.heroHeadline).trim();
+          liveState.cms.heroSubtitle = val('cmsHeroSubtitle', liveState.cms.heroSubtitle).trim();
+          liveState.cms.founderName = val('cmsFounderName', liveState.cms.founderName).trim();
+          liveState.cms.founderRole = val('cmsFounderRole', liveState.cms.founderRole).trim();
+          liveState.cms.aboutStory = val('cmsAboutStory', liveState.cms.aboutStory).trim();
+          liveState.cms.wiseQuote = val('cmsWiseQuote', liveState.cms.wiseQuote).trim();
+          liveState.cms.wiseCite = val('cmsWiseCite', liveState.cms.wiseCite).trim();
+          liveState.cms.phone = val('cmsPhone', liveState.cms.phone).trim();
+          liveState.cms.email = val('cmsEmail', liveState.cms.email).trim();
+          liveState.cms.address = val('cmsAddress', liveState.cms.address).trim();
+          if (!liveState.adminHash) liveState.adminHash = await sha256(DEFAULT_PIN);
+          await window.__halaalCloud.saveOnlineConfig(liveState);
+          tabChannel?.postMessage(liveState);
+          if (previewFrame) previewFrame.src = `index.html?preview=${Date.now()}`;
+          document.getElementById('cloudSyncStatus').textContent = 'Saved & synced to Firebase Realtime Database.';
+          alert('Saved & synced online.');
+        });
+      } catch (err) {
+        alert(`Save failed: ${err.message}`);
+      }
+    });
+
+    document.getElementById('changePasswordForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.submitter || e.querySelector('button[type="submit"]');
+      const cur = await sha256(document.getElementById('currentAdminPin').value.trim());
+      const expected = liveState.adminHash || (await sha256(DEFAULT_PIN));
+      const next = document.getElementById('newAdminPin').value.trim();
+      const conf = document.getElementById('confirmAdminPin').value.trim();
+      if (cur !== expected) return alert('Current password is wrong.');
+      if (next.length < 4 || next !== conf) return alert('New password must match (4+ chars).');
+      try {
+        await withButtonBusy(btn, 'Updating...', async () => {
+          liveState.adminHash = await sha256(next);
+          await window.__halaalCloud.saveOnlineConfig(liveState);
+          e.target.reset();
+          alert('Password updated and synced.');
+        });
+      } catch (err) {
+        alert(`Password update failed: ${err.message}`);
+      }
+    });
+  }
+
+  document.getElementById('supportForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const body = [`Name: ${document.getElementById('name').value}`, `Phone: ${document.getElementById('phone').value}`, `Service: ${document.getElementById('service').value}`, `Message: ${document.getElementById('message').value}`].join('\n');
+    if (document.getElementById('channel').value === 'email') window.location.href = `mailto:${liveState.cms.email || EMAIL}?subject=${encodeURIComponent('Support Inquiry')}&body=${encodeURIComponent(body)}`;
+    else window.open(`${WA_BASE}?text=${encodeURIComponent(body)}`, '_blank', 'noopener');
+  });
+})();
