@@ -174,7 +174,16 @@
       }
     });
     const previewLogo = document.getElementById('previewLogoShape');
-    if (previewLogo) previewLogo.className = `preview-logo-demo shape-${cfg.logoShape}`;
+    if (previewLogo) {
+      previewLogo.className = `preview-logo-demo shape-${cfg.logoShape}`;
+      if (cfg.customLogoDataUrl) {
+        previewLogo.style.backgroundImage = `url('${cfg.customLogoDataUrl}')`;
+        previewLogo.style.backgroundSize = 'cover';
+        previewLogo.style.backgroundPosition = 'center';
+      } else {
+        previewLogo.style.backgroundImage = '';
+      }
+    }
     syncPreviewFrameAppearance();
   }
 
@@ -415,6 +424,65 @@
     });
     previewFrame?.addEventListener('load', syncPreviewFrameAppearance);
 
+    function ensureLogoSettingsControls() {
+      const logoSelect = document.getElementById('appLogoShape');
+      const host =
+        document.getElementById('logoSettingsControls') ||
+        document.getElementById('appLogoShape')?.closest('.form-group, .control-group, .settings-row, div') ||
+        document.getElementById('previewLogoShape')?.parentElement;
+      if (!host || document.getElementById('changeLogoBtn')) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = 'changeLogoControlsWrap';
+      wrap.style.cssText = 'display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-top:0.5rem;';
+
+      const changeBtn = document.createElement('button');
+      changeBtn.type = 'button';
+      changeBtn.id = 'changeLogoBtn';
+      changeBtn.className = 'btn btn-blue';
+      changeBtn.textContent = 'Change Logo';
+
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.id = 'resetLogoBtn';
+      resetBtn.className = 'btn';
+      resetBtn.textContent = 'Reset Logo';
+
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.id = 'customLogoFileInput';
+      fileInput.accept = 'image/*';
+      fileInput.style.display = 'none';
+
+      changeBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        try {
+          const uploaded = await withButtonBusy(changeBtn, 'Uploading...', () => uploadToUploadsFolder(file));
+          liveState.appearance.customLogoDataUrl = uploaded.url;
+          applyAppearance(liveState.appearance);
+          fileInput.value = '';
+          alert('Logo updated. Click Save & Sync Changes to publish.');
+        } catch (err) {
+          alert(`Could not change logo: ${err.message}`);
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        liveState.appearance.customLogoDataUrl = '';
+        applyAppearance(liveState.appearance);
+        alert('Logo reset to default. Click Save & Sync Changes to publish.');
+      });
+
+      wrap.append(changeBtn, resetBtn, fileInput);
+      if (logoSelect && logoSelect.parentElement === host) {
+        logoSelect.insertAdjacentElement('afterend', wrap);
+      } else {
+        host.appendChild(wrap);
+      }
+    }
+
     function buildCatalog(id, items, key, isColor) {
       const box = document.getElementById(id);
       if (!box) return;
@@ -529,6 +597,7 @@
     }
 
     window.__syncAdminForms = () => {
+      ensureLogoSettingsControls();
       const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
       const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
       const c = liveState.cms, a = liveState.appearance;
