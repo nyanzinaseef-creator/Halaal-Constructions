@@ -247,10 +247,10 @@
       const tr = document.createElement('tr');
       tr.innerHTML = `<td><img class="media-thumb" src="${item.url}" alt="${item.name}" /></td><td><strong>${item.name}</strong></td><td><code>${item.path || `uploads/${item.name}`}</code></td><td>${item.sizeKB || 0} KB</td><td>${(item.uploadedAt || '').slice(0, 19).replace('T', ' ')}</td><td><button type="button" class="btn btn-red" data-del-media="${item.id}">Delete</button></td>`;
       tr.querySelector('[data-del-media]')?.addEventListener('click', async () => {
-        if (!confirm(`Delete ${item.name} from storage and history?`)) return;
+        if (!confirm(`Delete ${item.name} from history?`)) return;
         try {
-          if (window.__halaalCloud) {
-            await window.__halaalCloud.deleteMediaRecord(item.id, item.path || `uploads/${item.name}`);
+          if (window.__halaalCloud?.deleteMediaRecord) {
+            await window.__halaalCloud.deleteMediaRecord(item.id);
           }
           liveState.mediaHistory = (liveState.mediaHistory || []).filter((m) => m.id !== item.id);
           renderMediaTable();
@@ -309,7 +309,7 @@
     }
   });
 
-  function compressImageToDataUrl(file, maxDim = 720, quality = 0.7) {
+  function compressImageToDataUrl(file, maxDim = 640, quality = 0.65) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Could not read image file.'));
@@ -334,21 +334,9 @@
   async function uploadToUploadsFolder(file) {
     const safeName = (file.name || 'image.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
     const filename = `${Date.now()}-${safeName}`;
+    const dataUrl = await compressImageToDataUrl(file, 640, 0.65);
 
-    if (window.__halaalCloud?.uploadImageToFirebaseStorage) {
-      try {
-        const uploaded = await window.__halaalCloud.uploadImageToFirebaseStorage(file);
-        await window.__halaalCloud.recordUploadedMedia(uploaded);
-        liveState.mediaHistory = [uploaded, ...(liveState.mediaHistory || [])];
-        renderMediaTable();
-        return uploaded;
-      } catch (err) {
-        console.warn('Firebase Storage upload failed, using compressed fallback:', err);
-      }
-    }
-
-    const dataUrl = await compressImageToDataUrl(file);
-    const fallbackEntry = {
+    const entry = {
       id: `img-${Date.now()}`,
       name: filename,
       path: `uploads/${filename}`,
@@ -360,15 +348,15 @@
 
     if (window.__halaalCloud?.recordUploadedMedia) {
       try {
-        await window.__halaalCloud.recordUploadedMedia(fallbackEntry);
-      } catch (err) {
-        console.warn('RTDB media record failed:', err);
+        await window.__halaalCloud.recordUploadedMedia(entry);
+      } catch (dbErr) {
+        console.warn('RTDB media record skipped:', dbErr);
       }
     }
 
-    liveState.mediaHistory = [fallbackEntry, ...(liveState.mediaHistory || [])];
+    liveState.mediaHistory = [entry, ...(liveState.mediaHistory || [])];
     renderMediaTable();
-    return fallbackEntry;
+    return entry;
   }
 
   async function withButtonBusy(button, busyText, fn) {
@@ -515,7 +503,7 @@
       if (!f) return;
       const btn = e.submitter || e.querySelector('button[type="submit"]');
       try {
-        const up = await withButtonBusy(btn, 'Uploading...', () => uploadToUploadsFolder(f));
+        const up = await withButtonBusy(btn, 'Compressing...', () => uploadToUploadsFolder(f));
         e.target.reset();
         alert(`Saved ${up.name} to history.`);
       } catch (err) {
