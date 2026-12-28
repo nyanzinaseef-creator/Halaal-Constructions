@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About | Halaal Construction Company Limited</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="islamic-marquee">
+    <div class="marquee-track">
+      <span data-cms="marquee">Bismillahir Rahmanir Rahim &mdash; Drawn on Paper, Built in Trust, Finished to Last</span>
+      <span data-cms="marquee">Bismillahir Rahmanir Rahim &mdash; Drawn on Paper, Built in Trust, Finished to Last</span>
+    </div>
+  </div>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="brand-lockup">
+        <div class="brand-text"><strong>HALAAL <span>CONSTRUCTION</span> COMPANY LTD</strong><small>Est. 2014 &bull; Ihsan &amp; Amanah</small></div>
+      </a>
+      <div class="page-icons">
+        <a href="index.html" class="nav-icon-link">🏠 Home</a>
+        <a href="updates.html" class="nav-icon-link">📢 Updates</a>
+        <a href="about.html" class="nav-icon-link active">🏛️ About</a>
+        <a href="support.html" class="nav-icon-link">💬 Support</a>
+        <a href="settings.html" class="nav-icon-link">⚙️ Settings</a>
+      </div>
+      <div class="menu-wrap">
+        <button type="button" class="dots-btn" id="dotsBtn" aria-label="More options">⋮</button>
+        <div class="dots-dropdown" id="dotsDropdown">
+          <a href="updates.html" class="dots-link">📢 Latest Updates</a>
+          <button type="button" class="dots-item" id="openSupportChooser">📞 Contact Support</button>
+          <div class="dots-divider"></div>
+          <button type="button" class="dots-item" id="toggleThemeMenuBtn">🌓 Toggle Light / Dark</button>
+          <a href="admin.html" class="dots-link">🔐 Admin Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <section class="section">
+    <div class="section-header">
+      <h2>About <span data-cms="heroHeadline">Halaal Construction Company Limited</span></h2>
+      <div class="underline"></div>
+      <p>Founded by <strong data-cms="founderName">Engineer Rashid Sheika</strong> in <strong>2014</strong>.</p>
+    </div>
+
+    <div class="wise-quote-banner">
+      <blockquote data-cms="wiseQuote">&ldquo;A leader who only shouts orders builds walls; an engineer who touches the work builds trust that outlives generations.&rdquo;</blockquote>
+      <cite data-cms="wiseCite">&mdash; Halaal Construction Company Limited &bull; Guided by Ihsan &amp; Amanah</cite>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Experience &amp; Academic Journey</h3>
+        <p data-cms="aboutStory" style="color:var(--muted);margin-bottom:1.2rem;"></p>
+        <ul style="padding-left:1.2rem;color:var(--muted);display:flex;flex-direction:column;gap:0.65rem;">
+          <li><strong>2014 &mdash; Company Foundation &amp; Field Start:</strong> Established Halaal Construction Company Limited with a Diploma-level technical grounding, building trust through accurate setting-out, honest materials, and direct supervision.</li>
+          <li><strong>Academic Advancement (Diploma to Degree):</strong> Completed higher engineering studies to earn a full Bachelor’s degree, combining classroom structural theory with real site execution.</li>
+          <li><strong>12+ Years of Professional Delivery:</strong> Proven track record in floor plans, BOQ cost estimation, masonry, tiling, ceilings, rendering, and full renovations across Kampala &amp; Wakiso.</li>
+        </ul>
+      </div>
+
+      <div class="founder-card" style="grid-template-columns:1fr;">
+        <div class="founder-frame">
+          <img id="founderPhotoImg" src="assets/WhatsApp Image 2026-12-24 at 9.40.55 PM (1).jpeg" alt="Engineer Rashid Sheika" />
+        </div>
+        <div>
+          <span class="hero-badge" style="background:var(--green);">PRINCIPAL ENGINEER</span>
+          <h3 data-cms="founderName">Engineer Rashid Sheika</h3>
+          <p style="color:var(--muted);" data-cms="founderRole">Founder &amp; Principal Engineer &bull; Diploma to BSc Civil Engineering &bull; Kampala, Uganda</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:3.2rem;">
+      <div class="section-header" style="margin-bottom:1.2rem;"><h2>Leadership Team</h2><div class="underline"></div></div>
+      <div class="owners-grid" id="cmsOwnersGrid"></div>
+    </div>
+  </section>
+
+  <footer><p><strong>Halaal Construction Company Limited</strong> &bull; Engineer Rashid Sheika &bull; 0706662719 &bull; halaalconstructions@gmail.com</p></footer>
+  <a href="https://wa.me/256706662719" target="_blank" rel="noopener" class="whatsapp-float">💬 WhatsApp: 0706662719</a>
+  <script type="module" src="firebase-sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
